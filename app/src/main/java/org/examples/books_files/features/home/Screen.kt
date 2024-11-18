@@ -27,7 +27,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import org.examples.books_files.R
 import org.examples.books_files.features.home.components.InputTextDialog
-import org.examples.books_files.features.home.components.ListOfPreviousTapes
 import org.examples.books_files.features.home.components.RowButtonItem
 import org.examples.books_files.features.home.components.StartButton
 import org.examples.books_files.navigation.Navigator
@@ -38,7 +37,6 @@ fun HomeScreen(vm: HomeViewModel, nav: Navigator) {
     val context = LocalContext.current
     var uri: Uri? by remember { mutableStateOf(null) }
     var openInputScreen by remember { mutableStateOf(false) }
-    var openListOfTapesScreen by remember { mutableStateOf(false) }
 
     when {
         openInputScreen -> {
@@ -49,11 +47,6 @@ fun HomeScreen(vm: HomeViewModel, nav: Navigator) {
             )
             return
         }
-
-        openListOfTapesScreen -> ListOfPreviousTapes(
-            onDismissRequest = { openListOfTapesScreen = false },
-            tapes = state.tapes
-        )
     }
 
     val pickPictureLauncher = rememberLauncherForActivityResult(
