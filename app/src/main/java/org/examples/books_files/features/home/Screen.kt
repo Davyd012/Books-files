@@ -38,64 +38,62 @@ fun HomeScreen(vm: HomeViewModel, nav: Navigator) {
     var uri: Uri? by remember { mutableStateOf(null) }
     var openInputScreen by remember { mutableStateOf(false) }
 
-    when {
-        openInputScreen -> {
-            InputTextDialog(
-                onDismissRequest = { openInputScreen = false },
-                saveText = { it: String -> vm.setText(it) },
-                initialText = state.tapeText,
-            )
-            return
-        }
+    if (openInputScreen) {
+        InputTextDialog(
+            onDismissRequest = { openInputScreen = false },
+            saveText = { it: String -> vm.setText(it) },
+            initialText = state.tapeText,
+        )
+        return
     }
 
-    val pickPictureLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { result ->
-        result?.let {
-            uri = it
-        }
+val pickPictureLauncher = rememberLauncherForActivityResult(
+    ActivityResultContracts.OpenDocument()
+) { result ->
+    result?.let {
+        uri = it
     }
+}
 
-    Surface {
-        Box(
-            modifier = Modifier.paint(
-                painterResource(id = R.drawable.background),
-                contentScale = ContentScale.Crop
+Surface {
+    Box(
+        modifier = Modifier.paint(
+            painterResource(id = R.drawable.background),
+            contentScale = ContentScale.Crop
+        )
+    ) {
+        Column {
+            Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.height(120.dp))
+            RowButtonItem(
+                { pickPictureLauncher.launch(arrayOf("*/*")) },
+                Icons.Default.Create,
+                "Choose file",
+                "The file, from which app will get text for the Tape"
             )
-        ) {
-            Column {
-                Spacer(modifier = Modifier.weight(1f))
-                Spacer(modifier = Modifier.height(120.dp))
-                RowButtonItem(
-                    { pickPictureLauncher.launch(arrayOf("*/*")) },
-                    Icons.Default.Create,
-                    "Choose file",
-                    "The file, from which app will get text for the Tape"
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                RowButtonItem(
-                    { openInputScreen = true },
-                    Icons.Default.MailOutline,
-                    "Input text",
-                    "The text, the app will convert"
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                Row(
-                    modifier = Modifier
-                        .padding(horizontal = 25.dp, vertical = 20.dp)
-                ) {
-                    StartButton("Start") {
-                        uri?.let {
-                            vm.modifyText(it, context)
-                        }
+            Spacer(modifier = Modifier.height(10.dp))
+            RowButtonItem(
+                { openInputScreen = true },
+                Icons.Default.MailOutline,
+                "Input text",
+                "The text, the app will convert"
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Row(
+                modifier = Modifier
+                    .padding(horizontal = 25.dp, vertical = 20.dp)
+            ) {
+                StartButton("Start") {
+                    uri?.let {
+                        vm.modifyText(it, context)
                     }
-                    Spacer(modifier = Modifier.weight(1f))
-                    StartButton(state.countVerses.toString()) {
-                        nav.toTapes()
-                    }
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                StartButton(state.countVerses.toString()) {
+                    nav.toTapes()
                 }
             }
         }
     }
+}
 }
