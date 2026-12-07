@@ -1,36 +1,41 @@
 package org.examples.books_files.features.home.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun StartButton(text: String, function: () -> Unit = { }) {
+fun StartButton(text: String, enabled: Boolean = true, function: () -> Unit = { }) {
     val typography = MaterialTheme.typography
     val colors = MaterialTheme.colorScheme
-    Text(
-        text,
+    Button(
+        onClick = function,
+        enabled = enabled,
         modifier = Modifier
-            .width(110.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .clickable { function() }
-            .background(colors.secondary)
-            .padding(10.dp),
-        style = typography.titleLarge.copy(
-            color = colors.onPrimaryContainer,
-            fontWeight = FontWeight.Bold
+            .widthIn(min = 112.dp)
+            .heightIn(min = 52.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = colors.secondary,
+            contentColor = colors.onPrimaryContainer,
+            disabledContainerColor = colors.secondary.copy(alpha = 0.45f),
+            disabledContentColor = colors.onPrimaryContainer.copy(alpha = 0.55f)
         ),
-        textAlign = TextAlign.Center
-    )
+        contentPadding = ButtonDefaults.ContentPadding
+    ) {
+        Text(
+            text,
+            style = typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            textAlign = TextAlign.Center
+        )
+    }
 }
-

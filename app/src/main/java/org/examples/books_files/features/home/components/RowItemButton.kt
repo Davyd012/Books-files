@@ -34,23 +34,19 @@ fun RowButtonItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 25.dp)
-            .clip(
-                RoundedCornerShape(20.dp)
-            )
+            .clip(RoundedCornerShape(14.dp))
             .clickable { extracted() }
             .background(colors.primaryContainer)
-            .padding(15.dp),
+            .padding(horizontal = 18.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Spacer(modifier = Modifier.width(5.dp))
         Icon(
             imageVector,
             contentDescription = null,
-            Modifier.size(35.dp),
+            Modifier.size(32.dp),
             tint = colors.onPrimaryContainer
         )
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(16.dp))
         Column {
             Text(
                 title,
@@ -61,7 +57,7 @@ fun RowButtonItem(
             )
             Text(
                 description,
-                style = typography.bodyMedium.copy(color = colors.onPrimaryContainer.copy(alpha = 0.6f))
+                style = typography.bodyMedium.copy(color = colors.onPrimaryContainer.copy(alpha = 0.68f))
             )
         }
     }

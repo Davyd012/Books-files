@@ -1,17 +1,20 @@
 package org.examples.books_files.features.home
 
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.MailOutline
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -35,7 +38,6 @@ import org.examples.books_files.navigation.Navigator
 fun HomeScreen(vm: HomeViewModel, nav: Navigator) {
     val state by vm.state.collectAsState()
     val context = LocalContext.current
-    var uri: Uri? by remember { mutableStateOf(null) }
     var openInputScreen by remember { mutableStateOf(false) }
 
     if (openInputScreen) {
@@ -47,53 +49,61 @@ fun HomeScreen(vm: HomeViewModel, nav: Navigator) {
         return
     }
 
-val pickPictureLauncher = rememberLauncherForActivityResult(
-    ActivityResultContracts.OpenDocument()
-) { result ->
-    result?.let {
-        uri = it
+    val pickPictureLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { result ->
+        result?.let {
+            vm.setSelectedFile(it)
+        }
     }
-}
 
-Surface {
-    Box(
-        modifier = Modifier.paint(
-            painterResource(id = R.drawable.background),
-            contentScale = ContentScale.Crop
-        )
-    ) {
-        Column {
-            Spacer(modifier = Modifier.weight(1f))
-            Spacer(modifier = Modifier.height(120.dp))
-            RowButtonItem(
-                { pickPictureLauncher.launch(arrayOf("*/*")) },
-                Icons.Default.Create,
-                "Choose file",
-                "The file, from which app will get text for the Tape"
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            RowButtonItem(
-                { openInputScreen = true },
-                Icons.Default.MailOutline,
-                "Input text",
-                "The text, the app will convert"
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            Row(
+    Surface(modifier = Modifier.fillMaxSize()) {
+        Scaffold { innerPadding ->
+            Box(
                 modifier = Modifier
-                    .padding(horizontal = 25.dp, vertical = 20.dp)
+                    .fillMaxSize()
+                    .paint(
+                        painterResource(id = R.drawable.background),
+                        contentScale = ContentScale.Crop
+                    )
+                    .padding(innerPadding)
+                    .padding(horizontal = 24.dp, vertical = 24.dp)
             ) {
-                StartButton("Start") {
-                    uri?.let {
-                        vm.modifyText(it, context)
-                    }
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    RowButtonItem(
+                        { pickPictureLauncher.launch(arrayOf("*/*")) },
+                        Icons.Default.Create,
+                        "Choose file",
+                        "Select the FB2 file to update"
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    RowButtonItem(
+                        { openInputScreen = true },
+                        Icons.Default.MailOutline,
+                        "Input text",
+                        "Paste the tape text to convert"
+                    )
                 }
-                Spacer(modifier = Modifier.weight(1f))
-                StartButton(state.countVerses.toString()) {
-                    nav.toTapes()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(androidx.compose.ui.Alignment.BottomCenter),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    StartButton(
+                        text = if (state.isProcessing) "..." else "Start",
+                        enabled = state.selectedFileUri != null && !state.isProcessing
+                    ) {
+                        vm.modifyText(context)
+                    }
+                    StartButton(state.resultText) {
+                        nav.toTapes()
+                    }
                 }
             }
         }
     }
-}
 }

@@ -13,11 +13,12 @@ class TextUtils(
     private val tapesDao: TapeDao,
 ) {
 
-    suspend fun modifyText(tapeText: String, context: Context, uri: Uri): Int {
-        val title = tapeText.substringBefore("  ")
-        val tapeExists = tapesDao.doesTapeExist(title)
-        if (tapeExists) {
-            return -1
+    suspend fun modifyText(tapeText: String, context: Context, uri: Uri): String {
+        val title = tapeText.substringBefore(" \uF6E1 ")
+        val fileText = readTextFromUri(context, uri)
+        val existingChapterNumber = Fb2ChapterTitleFinder.findChapterNumberWithTitle(fileText, title)
+        if (existingChapterNumber != null) {
+            return "Chapter $existingChapterNumber"
         }
 
         var previous = 0
@@ -38,7 +39,7 @@ class TextUtils(
             sb.insert(found, "\n</p>\n<p>\n$i. ")
         }
 
-        val fromFile = readTextFromUri(context, uri)
+        val fromFile = fileText
             .replace("</section>\n</body>", "</section>\n")
             .replace("\n\n", "\n")
         // Replace ending of the file, to make this Tape the last one
@@ -49,7 +50,7 @@ class TextUtils(
         val tapeItem = Tape(name = title, verses = lastItem)
         tapesDao.upsert(tapeItem)
 
-        return lastItem
+        return lastItem.toString()
     }
 
     @SuppressLint("Recycle")

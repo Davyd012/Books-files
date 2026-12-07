@@ -18,6 +18,4 @@ interface TapeDao {
     @Query("SELECT * FROM tape")
     fun getAllTapes(): Flow<List<Tape>>
 
-    @Query("SELECT EXISTS(SELECT 1 FROM tape WHERE name = :name)")
-    suspend fun doesTapeExist(name: String): Boolean
 }

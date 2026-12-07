@@ -20,18 +20,34 @@ class HomeViewModel(tapesDao: TapeDao) : ViewModel() {
     private val textUtils = TextUtils(tapesDao)
 
     fun setText(value: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            _state.update {
-                it.copy(tapeText = value)
-            }
+        _state.update {
+            it.copy(tapeText = value)
         }
     }
 
-    fun modifyText(uri: Uri, context: Context) {
+    fun setSelectedFile(uri: Uri) {
+        _state.update {
+            it.copy(selectedFileUri = uri)
+        }
+    }
+
+    fun modifyText(context: Context) {
+        val uri = state.value.selectedFileUri ?: return
+        if (state.value.isProcessing) return
+
         viewModelScope.launch(Dispatchers.IO) {
-            val lastItem = textUtils.modifyText(state.value.tapeText, context, uri)
             _state.update {
-                it.copy(countVerses = lastItem)
+                it.copy(isProcessing = true)
+            }
+            try {
+                val resultText = textUtils.modifyText(state.value.tapeText, context, uri)
+                _state.update {
+                    it.copy(resultText = resultText)
+                }
+            } finally {
+                _state.update {
+                    it.copy(isProcessing = false)
+                }
             }
         }
     }
