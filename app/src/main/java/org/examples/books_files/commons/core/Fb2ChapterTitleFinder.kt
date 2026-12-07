@@ -18,8 +18,12 @@ object Fb2ChapterTitleFinder {
         return body?.let { findInBody(it, title) }
     }
 
-    internal fun findInBody(body: Element, title: String): Int? {
+    internal fun findInBody(body: Element, title: String): Int? =
+        findMatchingSection(body, title)?.let { it.index + 1 }
+
+    internal fun findMatchingSection(body: Element, title: String): IndexedValue<Element>? {
         val expected = normalize(title)
+        if (expected.isEmpty()) return null
         return sections(body).withIndex().firstOrNull { (_, section) ->
             // Older BooksFiles output used <section><p><title>…</title></p>.
             val heading = section.children("title").firstOrNull()
@@ -28,7 +32,7 @@ object Fb2ChapterTitleFinder {
                 heading.children("p").map { it.textContent }.toList()
                     .takeIf { it.isNotEmpty() }?.joinToString(" ") ?: heading.textContent
             ) == expected
-        }?.let { it.index + 1 }
+        }
     }
 
     private fun sections(parent: Element): Sequence<Element> = sequence {

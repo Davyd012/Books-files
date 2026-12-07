@@ -27,7 +27,7 @@ internal object Fb2ChapterEditor {
         val book = document.documentElement
         require(book.localName == "FictionBook") { "Not an FB2 document" }
         val body = readingBody(book) ?: throw IllegalArgumentException("No FB2 reading body")
-        val title = tapeText.substringBefore(tapeSeparator).trim()
+        val title = tapeTitle(tapeText)
         require(title.isNotEmpty()) { "A chapter title is required" }
 
         Fb2ChapterTitleFinder.findInBody(body, title)?.let { return Result.Existing(it) }
@@ -48,6 +48,8 @@ internal object Fb2ChapterEditor {
         parse(output)
         return Result.Appended(output, title, verses.size)
     }
+
+    internal fun tapeTitle(tapeText: String): String = tapeText.substringBefore(tapeSeparator).trim()
 
     internal fun readingBody(book: Element): Element? =
         book.children("body").firstOrNull { it.getAttribute("name") !in nonReadingBodies }
