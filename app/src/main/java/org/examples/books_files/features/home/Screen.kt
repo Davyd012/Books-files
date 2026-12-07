@@ -11,11 +11,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Create
-import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -26,10 +24,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import org.examples.books_files.R
 import org.examples.books_files.features.home.components.InputTextDialog
+import org.examples.books_files.features.home.components.HomeActionIcon
 import org.examples.books_files.features.home.components.RowButtonItem
 import org.examples.books_files.features.home.components.StartButton
 import org.examples.books_files.navigation.Navigator
@@ -53,7 +55,7 @@ fun HomeScreen(vm: HomeViewModel, nav: Navigator) {
         ActivityResultContracts.OpenDocument()
     ) { result ->
         result?.let {
-            vm.setSelectedFile(it)
+            vm.setSelectedFile(it, context)
         }
     }
 
@@ -75,32 +77,70 @@ fun HomeScreen(vm: HomeViewModel, nav: Navigator) {
                 ) {
                     RowButtonItem(
                         { pickPictureLauncher.launch(arrayOf("*/*")) },
-                        Icons.Default.Create,
+                        HomeActionIcon.File,
                         "Choose file",
-                        "Select the FB2 file to update"
+                        state.selectedFileName ?: if (state.selectedFileUri == null) {
+                            "Select the FB2 file to update"
+                        } else "FB2 file selected",
+                        subtitleAccessibilityText = state.selectedFileName,
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     RowButtonItem(
                         { openInputScreen = true },
-                        Icons.Default.MailOutline,
+                        HomeActionIcon.Text,
                         "Input text",
-                        "Paste the tape text to convert"
+                        state.detectedVerseCount?.let { count ->
+                            "$count ${if (count == 1) "verse" else "verses"} detected"
+                        } ?: if (state.tapeText.isBlank()) {
+                            "Paste the tape text to convert"
+                        } else "Verse count unavailable",
                     )
                 }
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .align(androidx.compose.ui.Alignment.BottomCenter),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    verticalArrangement = Arrangement.Bottom,
                 ) {
-                    StartButton(
-                        text = if (state.isProcessing) "..." else "Start",
-                        enabled = state.selectedFileUri != null && !state.isProcessing
-                    ) {
-                        vm.modifyText(context)
+                    state.outcome?.let { outcome ->
+                        val message = when (outcome) {
+                            is ConversionOutcome.Saved -> "${outcome.verses} ${if (outcome.verses == 1) "verse" else "verses"} added"
+                            is ConversionOutcome.AlreadyPresent -> "Already in chapter ${outcome.chapter}"
+                            is ConversionOutcome.Failed -> outcome.message
+                            is ConversionOutcome.SavedHistoryFailed -> "File updated with ${outcome.verses} ${if (outcome.verses == 1) "verse" else "verses"}; history wasn't saved"
+                        }
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 10.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.94f),
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                            tonalElevation = 2.dp,
+                        ) {
+                            Text(
+                                text = message,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                color = androidx.compose.material3.MaterialTheme.colorScheme.onPrimaryContainer,
+                                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                            )
+                        }
                     }
-                    StartButton(state.resultText) {
-                        nav.toTapes()
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        StartButton(
+                            text = if (state.isProcessing) "Updating…" else "Start",
+                            enabled = state.selectedFileUri != null && state.tapeText.isNotBlank() && !state.isProcessing,
+                            primary = true,
+                        ) {
+                            vm.modifyText(context)
+                        }
+                        StartButton("Added Tapes") {
+                            nav.toTapes()
+                        }
                     }
                 }
             }

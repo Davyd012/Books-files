@@ -9,72 +9,91 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.OutputStream
 
+data class TapeAnalysis(val title: String, val verses: Int, val formattedBody: String)
+
+sealed interface TextModificationResult {
+    data class Saved(val verses: Int) : TextModificationResult
+    data class AlreadyPresent(val chapter: Int) : TextModificationResult
+    data class HistoryFailed(val verses: Int) : TextModificationResult
+}
+
 class TextUtils(
     private val tapesDao: TapeDao,
 ) {
 
-    suspend fun modifyText(tapeText: String, context: Context, uri: Uri): String {
-        val title = tapeText.substringBefore(" \uF6E1 ")
-        val fileText = readTextFromUri(context, uri)
-        val existingChapterNumber = Fb2ChapterTitleFinder.findChapterNumberWithTitle(fileText, title)
-        if (existingChapterNumber != null) {
-            return "Chapter $existingChapterNumber"
-        }
+    fun analyzeTape(tapeText: String): TapeAnalysis? {
+        val separator = Regex("\\s*\uF6E1\\s*").find(tapeText) ?: return null
+        val title = tapeText.substring(0, separator.range.first).trim()
+        val body = tapeText.substring(separator.range.last + 1).trimStart()
+        if (title.isBlank() || body.isBlank()) return null
 
+        val formatted = StringBuilder("1. ").append(body)
         var previous = 0
-        var lastItem = 0
-        val sb = StringBuilder(
-            tapeText.replace(" \uF6E1 ", "\n</title>\n</p>\n<p>\n1. ")
-        )
-        for (i in 2..700) {
-            val replace = " $i "
-            val found = sb.indexOf(replace, startIndex = previous)
-            if (found == -1) {
-                lastItem = i - 1
-                sb.append("\n</p>")
-                break
-            }
-            previous = found
-            sb.delete(found, found + replace.length)
-            sb.insert(found, "\n</p>\n<p>\n$i. ")
+        var verses = 1
+        var expected = 2
+        while (expected > 0) {
+            val marker = Regex("(?<!\\S)$expected(?!\\S)")
+            val found = marker.find(formatted, previous) ?: break
+            formatted.replace(
+                found.range.first,
+                found.range.last + 1,
+                "\n</p>\n<p>\n$expected. ",
+            )
+            previous = found.range.first + "\n</p>\n<p>\n$expected. ".length
+            verses = expected
+            if (expected == Int.MAX_VALUE) break
+            expected++
+        }
+        formatted.append("\n</p>")
+        return TapeAnalysis(title, verses, formatted.toString())
+    }
+
+    suspend fun modifyText(tapeText: String, context: Context, uri: Uri): TextModificationResult {
+        val analysis = analyzeTape(tapeText)
+            ?: throw IllegalArgumentException("Tape title or numbered body could not be recognized")
+        val fileText = readTextFromUri(context, uri)
+        val existingChapterNumber = Fb2ChapterTitleFinder.findChapterNumberWithTitle(fileText, analysis.title)
+        if (existingChapterNumber != null) {
+            return TextModificationResult.AlreadyPresent(existingChapterNumber)
         }
 
         val fromFile = fileText
             .replace("</section>\n</body>", "</section>\n")
             .replace("\n\n", "\n")
-        // Replace ending of the file, to make this Tape the last one
-
-        val result = "$fromFile<section>\n<p>\n<title>$sb\n</section>\n</body>"
+        val result = "$fromFile<section>\n<p>\n<title>${analysis.title}\n</title>\n</p>\n<p>\n${analysis.formattedBody}\n</section>\n</body>"
 
         rewriteContent(context = context, uri = uri, text = result)
-        val tapeItem = Tape(name = title, verses = lastItem)
-        tapesDao.upsert(tapeItem)
-
-        return lastItem.toString()
+        return try {
+            tapesDao.upsert(Tape(name = analysis.title, verses = analysis.verses))
+            TextModificationResult.Saved(analysis.verses)
+        } catch (_: Exception) {
+            TextModificationResult.HistoryFailed(analysis.verses)
+        }
     }
 
     @SuppressLint("Recycle")
     private fun rewriteContent(context: Context, uri: Uri, text: String) {
-        try {
-            context.contentResolver.openOutputStream(uri)?.use { outputStream: OutputStream ->
-                outputStream.write(text.toByteArray())
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
+        val output = context.contentResolver.openOutputStream(uri)
+            ?: throw IllegalStateException("The selected FB2 file could not be opened for writing")
+        output.use { stream: OutputStream ->
+            stream.write(text.toByteArray(Charsets.UTF_8))
+            stream.flush()
         }
     }
 
     private fun readTextFromUri(context: Context, uri: Uri): String {
-        val stringBuilder = StringBuilder()
-        context.contentResolver.openInputStream(uri)?.use { inputStream ->
-            BufferedReader(InputStreamReader(inputStream)).use { reader ->
-                var line = reader.readLine()
-                while (line != null) {
-                    stringBuilder.append(line).append('\n')
-                    line = reader.readLine()
+        val input = context.contentResolver.openInputStream(uri)
+            ?: throw IllegalStateException("The selected FB2 file could not be opened for reading")
+        return input.use { inputStream ->
+            BufferedReader(InputStreamReader(inputStream, Charsets.UTF_8)).use { reader ->
+                buildString {
+                    var line = reader.readLine()
+                    while (line != null) {
+                        append(line).append('\n')
+                        line = reader.readLine()
+                    }
                 }
             }
         }
-        return stringBuilder.toString()
     }
 }

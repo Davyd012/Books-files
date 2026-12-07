@@ -14,7 +14,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun StartButton(text: String, enabled: Boolean = true, function: () -> Unit = { }) {
+fun StartButton(
+    text: String,
+    enabled: Boolean = true,
+    primary: Boolean = false,
+    function: () -> Unit = { },
+) {
     val typography = MaterialTheme.typography
     val colors = MaterialTheme.colorScheme
     Button(
@@ -25,9 +30,9 @@ fun StartButton(text: String, enabled: Boolean = true, function: () -> Unit = { 
             .heightIn(min = 52.dp),
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = colors.secondary,
-            contentColor = colors.onPrimaryContainer,
-            disabledContainerColor = colors.secondary.copy(alpha = 0.45f),
+            containerColor = if (primary) colors.primary else colors.secondary,
+            contentColor = if (primary) colors.onPrimary else colors.onPrimaryContainer,
+            disabledContainerColor = (if (primary) colors.primary else colors.secondary).copy(alpha = 0.45f),
             disabledContentColor = colors.onPrimaryContainer.copy(alpha = 0.55f)
         ),
         contentPadding = ButtonDefaults.ContentPadding
