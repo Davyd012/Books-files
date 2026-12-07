@@ -1,3 +1,10 @@
 <resources>
     <string name="app_name">Books Files</string>
+    <string name="open_in_moon_reader_pro">Open in Moon+ Pro</string>
+    <string name="moon_reader_pro_description">Opens the selected book and copies a matching chapter’s opening phrase.</string>
+    <string name="moon_reader_search_phrase">Chapter search phrase</string>
+    <string name="moon_reader_search_copied">Search phrase copied. Paste it into Moon+ book search.</string>
+    <string name="moon_reader_search_not_found">No matching search phrase was copied.</string>
+    <string name="moon_reader_pro_unavailable">Moon+ Reader Pro is not installed or cannot open this FB2.</string>
+    <string name="moon_reader_open_failed">Could not share the selected book. Choose the file again and retry.</string>
 </resources>
