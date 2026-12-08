@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -19,6 +21,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.paint
@@ -28,7 +31,9 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import org.examples.books_files.R
 import org.examples.books_files.features.home.components.InputTextDialog
 import org.examples.books_files.features.home.components.HomeActionIcon
@@ -41,6 +46,9 @@ fun HomeScreen(vm: HomeViewModel, nav: Navigator) {
     val state by vm.state.collectAsState()
     val context = LocalContext.current
     var openInputScreen by remember { mutableStateOf(false) }
+    var isOpeningReader by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val isBusy = state.isProcessing || isOpeningReader
 
     if (openInputScreen) {
         InputTextDialog(
@@ -72,7 +80,7 @@ fun HomeScreen(vm: HomeViewModel, nav: Navigator) {
                     .padding(horizontal = 24.dp, vertical = 24.dp)
             ) {
                 Column(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().padding(bottom = 72.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.Center
                 ) {
                     RowButtonItem(
@@ -83,6 +91,7 @@ fun HomeScreen(vm: HomeViewModel, nav: Navigator) {
                             "Select the FB2 file to update"
                         } else "FB2 file selected",
                         subtitleAccessibilityText = state.selectedFileName,
+                        enabled = !isBusy,
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     RowButtonItem(
@@ -94,7 +103,26 @@ fun HomeScreen(vm: HomeViewModel, nav: Navigator) {
                         } ?: if (state.tapeText.isBlank()) {
                             "Paste the tape text to convert"
                         } else "Verse count unavailable",
+                        enabled = !isBusy,
                     )
+                    state.selectedFileUri?.let { uri ->
+                        Spacer(modifier = Modifier.height(12.dp))
+                        RowButtonItem(
+                            extracted = {
+                                if (!isOpeningReader) {
+                                    isOpeningReader = true
+                                    scope.launch {
+                                        try { openInMoonReaderPro(context, uri, state.tapeText) }
+                                        finally { isOpeningReader = false }
+                                    }
+                                }
+                            },
+                            imageVector = HomeActionIcon.Text,
+                            title = stringResource(R.string.open_in_moon_reader_pro),
+                            description = stringResource(R.string.moon_reader_pro_description),
+                            enabled = !isBusy,
+                        )
+                    }
                 }
                 Column(
                     modifier = Modifier
@@ -133,7 +161,7 @@ fun HomeScreen(vm: HomeViewModel, nav: Navigator) {
                     ) {
                         StartButton(
                             text = if (state.isProcessing) "Updating…" else "Start",
-                            enabled = state.selectedFileUri != null && state.tapeText.isNotBlank() && !state.isProcessing,
+                            enabled = state.selectedFileUri != null && state.tapeText.isNotBlank() && !isBusy,
                             primary = true,
                         ) {
                             vm.modifyText(context)

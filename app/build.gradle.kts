@@ -1,3 +1,5 @@
+import java.util.Properties
+
 @Suppress("DSL_SCOPE_VIOLATION") // TODO: Remove once KTIJ-19369 is fixed
 plugins {
     alias(libs.plugins.androidApplication)
@@ -6,6 +8,11 @@ plugins {
     alias(libs.plugins.room)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.jetbrains.kotlin.serialization)
+}
+
+val signingProperties = Properties().apply {
+    val signingFile = rootProject.file(".signing.properties")
+    if (signingFile.exists()) signingFile.inputStream().use { load(it) }
 }
 
 android {
@@ -27,6 +34,15 @@ android {
 
     buildTypes {
         release {
+            val signingStore = signingProperties.getProperty("storeFile")
+            if (signingStore != null) {
+                signingConfig = signingConfigs.create("releaseLocal") {
+                    storeFile = file(signingStore)
+                    storePassword = signingProperties.getProperty("storePassword")
+                    keyAlias = signingProperties.getProperty("keyAlias")
+                    keyPassword = signingProperties.getProperty("keyPassword")
+                }
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
